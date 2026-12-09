@@ -24,7 +24,7 @@ Create a realtime application with the `--socket` flag:
 ```sh
 pam init realtime-api --template http --socket
 cd realtime-api
-pam dev
+pam dev index.php
 ```
 
 For Laravel, use `pam init realtime-laravel --template laravel --socket`. In an existing project, use `pam composer require pushinbr/pam-socket`. Run `pam doctor` after dependency changes and before creating a release.
@@ -32,27 +32,25 @@ For Laravel, use `pam init realtime-laravel --template laravel --socket`. In an 
 <a id="quick-example"></a>
 ## <picture><img src=".github/assets/icons/code.svg" width="22" height="22" alt=""></picture> Quick example
 
+The `index.php` that `--socket` creates loads the [Nimbus](https://pamphp.com/packages/nimbus/) application and registers the socket server before `listen()`:
+
 ```php
 <?php
 
 declare(strict_types=1);
 
-use Pam\App;
-use Pam\Http\Request;
-use Pam\Http\Response;
-
-$app = new App;
+/** @var \Nimbus\App $app */
+$app = require __DIR__ . '/bootstrap/app.php';
 
 $socket = \Pam\Socket\Server::create();
 $socket->on('connection', static function (\Pam\WS\Socket $client): void {
     $client->emit('welcome', ['message' => 'Connected to Pam Socket']);
 });
 
-$app->get('/api/ping', static fn (Request $request, Response $response): Response => $response->json([
-    'message' => 'pong',
-]));
 $app->listen((int) (getenv('PAM_PORT') ?: 3000));
 ```
+
+HTTP routes such as `GET /api/ping` stay in `routes.php`. Clients connect to `ws://127.0.0.1:3000/ws` and receive `{"event":"welcome","data":{"message":"Connected to Pam Socket"}}`.
 
 <a id="what-you-can-build"></a>
 ## <picture><img src=".github/assets/icons/sparkle.svg" width="22" height="22" alt=""></picture> What you can build
